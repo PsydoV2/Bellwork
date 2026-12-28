@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bellwork
 
-## Getting Started
+A free kettlebell workout planner and interval timer that runs entirely in the browser. No account and no backend.
 
-First, run the development server:
+**Live:** [bellwork.sfalter.de](https://bellwork.sfalter.de)
+
+## Features
+
+- **45 animated exercises.** A 3D stick figure demonstrates each movement, with front and side views in the exercise guide.
+- **Two workout formats.** Fixed rounds with rest after every exercise, or AMRAP (as many rounds as possible) against a time cap.
+- **Configurable plans.** Set reps or time, weight and rest per exercise. Single-side moves automatically run right, then left.
+- **Grip variants.** Many exercises can be switched between one-arm, two-hand and double-kettlebell versions.
+- **Guided training.** Voice cues, countdown beeps and a screen wake lock where the browser supports it.
+- **Workout history.** Past sessions and AMRAP personal bests.
+- **Sharing without a server.** Plans are encoded in a link or QR code that can be opened on another device.
+- **Installable and offline-capable.** The app at `/app/` is a PWA with its own service worker.
+
+## Tech stack
+
+[Next.js](https://nextjs.org) 16 (App Router, static export), React 19, TypeScript, Tailwind CSS 4 and Vitest.
+
+## Getting started
+
+Requires Node.js 22.12+ or 24.
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open [localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Build the static site into `out/` |
+| `npm test` | Run the unit tests |
+| `npm run lint` | Run ESLint |
+| `npx tsx scripts/check-poses.ts [ids...]` | Sanity-check the exercise animations |
+| `node scripts/make-favicon.mjs` | Regenerate `favicon.ico` from `src/app/icon.svg` |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`npm start` does not work with a static export. To preview a production build, serve `out/` with any static file server, for example `npx serve out`.
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```text
+public/            Service worker, sitemap and response headers
+scripts/           Pose checker and favicon generator
+src/app/           Routes: landing page, /app, /exercises, icons, OG images, llms.txt
+src/components/    Planner, workout player, history, sharing and shared UI
+src/lib/
+  exercises.ts     Exercise catalogue, including animation keyframes
+  skeleton.ts      3D skeleton and inverse kinematics
+  figure.tsx       SVG rendering of a pose
+  workout.ts       Workout steps and timer state machine
+  store.ts         Saved plans (localStorage)
+  history.ts       Saved sessions (localStorage)
+  share.ts         Share-link encoding and validation
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+When you add an exercise to `src/lib/exercises.ts`, also add its page to `public/sitemap.xml`, which is maintained by hand.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deployment
 
-## Deploy on Vercel
+Run `npm run build` and upload `out/` to any static host.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Site URL:** set `NEXT_PUBLIC_SITE_URL` at build time to change the origin used for canonical URLs and metadata. It defaults to `https://bellwork.sfalter.de`. `public/sitemap.xml` contains hard-coded URLs, so update it separately.
+- **Headers:** `public/_headers` is read by Netlify and Cloudflare Pages. On other hosts, configure the same headers yourself. In particular, serve `/app-sw.js` with `Cache-Control: no-cache` so that updates reach users, and serve the extensionless Open Graph images as `image/png`.
+- **Analytics:** `src/app/layout.tsx` loads scripts from a self-hosted analytics instance. Remove them or replace the website ID if you deploy your own copy.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Data and privacy
+
+Plans and workout history are stored in the browser's `localStorage`, so clearing site data deletes them. Shared plans travel in the URL fragment, which browsers do not send to the server. The site also loads the analytics scripts mentioned above, including a recorder script.
